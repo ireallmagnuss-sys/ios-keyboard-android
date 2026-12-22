@@ -7,6 +7,7 @@ enum class LanguageLayout(val displayName: String, val localeCode: String) {
     QWERTZ("German (Deutsch) – QWERTZ", "de_DE"),
     CYRILLIC("Russian (Русский)", "ru_RU"),
     ARABIC("Arabic (العربية)", "ar"),
+    PERSIAN("Persian (فارسی)", "fa_IR"),
     HINDI("Hindi (हिन्दी)", "hi_IN"),
     CHINESE_PINYIN("Chinese (Pinyin)", "zh_CN"),
     JAPANESE("Japanese (Romaji)", "ja_JP"),
@@ -49,7 +50,7 @@ enum class LanguageLayout(val displayName: String, val localeCode: String) {
     val shortName: String get() = localName.substringBefore(" – ")
 
     /** Latin-alphabet languages typed on a QWERTY-style keyboard (multilingual typing mixes these). */
-    val isLatin: Boolean get() = this !in setOf(CYRILLIC, UKRAINIAN, ARABIC, HINDI, CHINESE_PINYIN, JAPANESE, KOREAN, THAI)
+    val isLatin: Boolean get() = this !in setOf(CYRILLIC, UKRAINIAN, ARABIC, PERSIAN, HINDI, CHINESE_PINYIN, JAPANESE, KOREAN, THAI)
 
     /** Upper-case a key label the way this language does (Turkish i → İ, ı → I). */
     fun upper(c: Char): String = if (this == TURKISH) c.toString().uppercase(java.util.Locale("tr")) else c.uppercase()

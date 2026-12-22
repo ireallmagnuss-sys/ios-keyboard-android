@@ -27,6 +27,9 @@ object KeyboardLayoutFactory {
         'ь' to listOf("ъ"),
         'г' to listOf("ґ"),
         'ا' to listOf("أ", "إ", "آ", "ٱ"),
+        'ز' to listOf("ژ"),
+        'ک' to listOf("ك"),
+        'ی' to listOf("ي"),
         'ي' to listOf("ئ", "ى"),
         'و' to listOf("ؤ"),
         'ه' to listOf("ة"),
@@ -75,6 +78,14 @@ object KeyboardLayoutFactory {
         else -> accent.uppercase()
     }
 
+    private fun persianChar(s: String, digits: Boolean): String = when {
+        s == "?" -> "؟"
+        s == "," -> "،"
+        s == ";" -> "؛"
+        digits && s.length == 1 && s[0] in '0'..'9' -> ('۰' + (s[0] - '0')).toString()
+        else -> s
+    }
+
     fun createLayout(
         language: LanguageLayout,
         mode: KeyboardMode,
@@ -97,7 +108,8 @@ object KeyboardLayoutFactory {
         customHints: Map<String, String> = emptyMap(),
         customLetters: String? = null,
         customNumbers: String? = null,
-        customSymbolPage: String? = null
+        customSymbolPage: String? = null,
+        persianDigits: Boolean = false
     ): KeyboardLayout {
         val bottom = BottomRowSpec(showPeriodKey, emojiInRow, dictationInRow, split, globeInRow, showCommaKey, web = fieldKind)
         val upper = mode == KeyboardMode.UPPERCASE || mode == KeyboardMode.CAPS_LOCK
@@ -145,6 +157,19 @@ object KeyboardLayoutFactory {
         // Symbol hints (held for that symbol) and your own hint per key, letters pages only.
         if (mode != KeyboardMode.NUMERIC && mode != KeyboardMode.SYMBOL && (symbolHints || customHints.isNotEmpty()))
             rows = applyHints(rows, numberHints, symbolHints && myLetters == null && letterRows(language, false).size == 3, customHints)
+
+        if (language == LanguageLayout.PERSIAN) rows = rows.map { row -> row.map { k ->
+            if (k.keyType != KeyType.CHARACTER) k else {
+                val label = persianChar(k.label, persianDigits)
+                k.copy(
+                    code = if (label == k.label) k.code else label.codePointAt(0),
+                    label = label,
+                    secondaryLabel = k.secondaryLabel?.let { persianChar(it, persianDigits) },
+                    accents = (k.accents.map { persianChar(it, persianDigits) } +
+                        (if (label != k.label) listOf(k.label) else emptyList())).distinct()
+                )
+            }
+        } }
 
         return KeyboardLayout(rows, mode, language).apply {
             this.oneHandedMode = oneHandedMode
@@ -280,6 +305,8 @@ object KeyboardLayoutFactory {
         LanguageLayout.UKRAINIAN -> listOf("йцукенгшщзхї", "фівапролджє", "ячсмитьбю")
         // Arabic (standard layout, all 28 letters + hamza forms; no capitals, so no shift).
         LanguageLayout.ARABIC -> listOf("ضصثقفغعهخحجد", "شسيبلاتنمكط", "ذئءؤرىةوزظ")
+        // Persian standard 3-row layout. ژ is available by long-pressing ز.
+        LanguageLayout.PERSIAN -> listOf("ضصثقفغعهخحجچ", "شسیبلاتنمکگ", "ظطزرذدوپ")
         // Hindi InScript: Shift gives aspirated consonants and full vowels.
         LanguageLayout.HINDI -> if (!shifted) listOf("ौैाीूबहगदजड", "ोे्िुपरकतचट", "ंमनवलसय")
             else listOf("औऐआईऊभङघधझढ", "ओएअइउफऱखथछठ", "ँणञळशषः")
@@ -307,7 +334,7 @@ object KeyboardLayoutFactory {
     /** Scripts with a real second Shift layer (labels come from [letterRows], not upper-casing). */
     private val SHIFT_LAYER = setOf(LanguageLayout.HINDI, LanguageLayout.KOREAN, LanguageLayout.THAI)
     /** No capitals and nothing for Shift to do. */
-    private val NO_SHIFT = setOf(LanguageLayout.ARABIC)
+    private val NO_SHIFT = setOf(LanguageLayout.ARABIC, LanguageLayout.PERSIAN)
 
     private fun createAlphaRows(
         language: LanguageLayout,
@@ -334,6 +361,7 @@ object KeyboardLayoutFactory {
         }
         val lastRow = mutableListOf<KeyDefinition>()
         if (language !in NO_SHIFT) lastRow.add(KeyDefinition(code = -1, label = "⇧", keyType = KeyType.SHIFT, weight = 1.4f))
+        if (language == LanguageLayout.PERSIAN) lastRow.add(KeyDefinition(code = 0x200C, label = "¦", keyType = KeyType.CHARACTER, weight = 1.4f))
         for (c in rowsChars.last()) lastRow.add(keyFor(c))
         // AZERTY (6 letters on the bottom row): iOS French adds an apostrophe key there, so the
         // letters keep the same size as the rows above instead of stretching.
