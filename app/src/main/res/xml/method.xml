@@ -27,4 +27,8 @@
         android:label="@string/subtype_ar"
         android:imeSubtypeLocale="ar"
         android:imeSubtypeMode="keyboard" />
+    <subtype
+        android:label="@string/subtype_fa"
+        android:imeSubtypeLocale="fa_IR"
+        android:imeSubtypeMode="keyboard" />
 </input-method>
