@@ -1213,7 +1213,17 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
             customHints = preferences.customHints,
             customLetters = preferences.customPage("letters_" + currentLanguage.name),
             customNumbers = preferences.customPage("numbers"),
-            customSymbolPage = preferences.customPage("symbols")
+            customSymbolPage = preferences.customPage("symbols"),
+            persianDigits = (currentInputEditorInfo?.inputType ?: 0).let { t ->
+                (t and android.text.InputType.TYPE_MASK_CLASS) == android.text.InputType.TYPE_CLASS_TEXT &&
+                    (t and android.text.InputType.TYPE_MASK_VARIATION) !in setOf(
+                        android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                        android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                        android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+                        android.text.InputType.TYPE_TEXT_VARIATION_URI,
+                        android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                        android.text.InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS)
+            }
         ).apply {
             // Space Below the Keys also tightens the bar of icons under the keys (46 → 32 dp;
             // the icons shrink with it).
@@ -1548,7 +1558,9 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
         }
     }
 
-    override fun onText(text: String, touchX: Float, touchY: Float) {
+    override fun onText(typed: String, touchX: Float, touchY: Float) {
+        // The Persian half-space key shows "¦" and types a zero-width non-joiner.
+        val text = if (currentLanguage == LanguageLayout.PERSIAN && typed == "¦") "\u200C" else typed
         lastGlideWord = null
         cursorWordFix = null
         if (wtDescribeActive) {
